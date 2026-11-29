@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Private Information Retrieval, Part 1</title>
-  <meta name="description" content="Lecture notes introducing private information retrieval (PIR): retrieving a database entry without revealing which one, with runnable examples.">
+  <title>Private Information Retrieval, Part I</title>
+  <meta name="description" content="Lecture notes introducing private information retrieval (PIR): retrieving a database entry without revealing which one.">
   <link rel="canonical" href="https://logn.space/writing/pir-lecture-1.html">
   <link rel="stylesheet" href="../style.css">
   <script>
@@ -94,7 +94,6 @@
 .sp-link::before, .sp-link::after { content: ""; position: absolute; bottom: -5.75px; border: 5px solid transparent; }
 .sp-link::before { left: -6px; border-left-width: 0; border-right: 8px solid currentColor; }
 .sp-link::after { right: -6px; border-right-width: 0; border-left: 8px solid currentColor; }
-.sp-fig figcaption { margin-top: 1em; text-align: center; font-size: 0.9em; }
 
     </style>
 
@@ -112,7 +111,7 @@
   </header>
 
   <main>
-    <h2>Notes on Private Information Retrieval, Part 1</h2>
+    <h2>Notes on Private Information Retrieval, Part I</h2>
 
 
 
@@ -263,8 +262,8 @@
                 <div class="sp-link">still $\mathsf{T}$</div>
                 <div class="sp-box sp-run2">Server $(D', r_S')$</div>
             </div>
-            <figcaption>
-                Neither party can notice the swap because they each see only their own input and randomness,
+            <figcaption class="figcaption">
+                Figure 1. Neither party can notice the swap because they each see only their own input and randomness,
                 along with the shared $\mathsf{T}$. In the spliced run Alice sees what she saw in run 1, so she
                 outputs $D[j]$, but the database is now $D'$, so correctness demands $D'[j]$ which forces the contradiction.
             </figcaption>
@@ -420,8 +419,10 @@
         <p class="paralol" id="KO97">[KO97] E. Kushilevitz and R. Ostrovsky, Replication is not needed: single database, computationally-private information retrieval, Proceedings of the 38th Annual IEEE Symposium on Foundations of Computer Science (FOCS), pp. 364–373, 1997.</p>
         </p>
       </div>
-
-
+      <br>
+      <p class="note-end-of-page">
+        AI Disclosure: Claude Fable 5.2 was used to help with drafting and editing of the text and making HTML-native diagrams. 
+      </p>
   </main>
 </body>
 </html>

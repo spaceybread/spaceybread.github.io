@@ -96,6 +96,23 @@ code {
   font-size: 0.9rem;
 }
 
+.figcaption {
+  color: #999;
+  margin-top: 1em; 
+  text-align: center; 
+  font-size: 0.75em;
+}
+
+.note-end-of-page {
+  color: #999;
+  font-size: 0.9rem;
+  font-style: italic;
+  border-left: 2px solid #444;
+  padding-left: 0.75rem;
+  margin: 2rem 0 1rem;
+}
+
+
 .theorem {
   color: #999;
   font-size: 0.9rem;

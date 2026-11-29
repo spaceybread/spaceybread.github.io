@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Private Information Retrieval, Part II</title>
+  <meta name="description" content="Lecture notes introducing private information retrieval (PIR): retrieving a database entry without revealing which one">
+  <link rel="canonical" href="https://logn.space/writing/pir-lecture-2.html">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+      :root {
+        --py-bg: #f7f7f9;
+        --py-border: #d8d8de;
+        --py-text: #1f2328;
+        --py-muted: #6a6f78;
+        --py-accent: #2457c5;
+        --py-keyword: #8a2be2;
+        --py-def: #2457c5;
+        --py-string: #a3401a;
+        --py-number: #0a7d4f;
+        --py-comment: #7a7f87;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --py-bg: #1c1f24;
+          --py-border: #3a3f47;
+          --py-text: #e6e8eb;
+          --py-muted: #9aa1ab;
+          --py-accent: #7aa7ff;
+          --py-keyword: #c792ea;
+          --py-def: #82aaff;
+          --py-string: #f0a77b;
+          --py-number: #7fd6a4;
+          --py-comment: #8a919c;
+        }
+        body { background: #121417; color: var(--py-text); }
+      }
+
+      html { scroll-behavior: smooth; }         
+      p:target { background: rgba(255, 220, 0, 0.05); }
+    
+      .py-runner { border: 1px solid var(--py-border); border-radius: 6px; overflow: hidden; margin: 1.5em 0; }
+      .py-runner .CodeMirror {
+        height: auto; background: var(--py-bg); color: var(--py-text);
+        font-size: 12px; line-height: 1.5;
+      }
+      .py-runner .CodeMirror-gutters { background: var(--py-bg); border-right: 1px solid var(--py-border); }
+      .py-runner .CodeMirror-linenumber { color: var(--py-muted); }
+      .py-runner .CodeMirror-cursor { border-left-color: var(--py-text); }
+      .py-runner .cm-keyword  { color: var(--py-keyword); }
+      .py-runner .cm-def      { color: var(--py-def); }
+      .py-runner .cm-builtin  { color: var(--py-def); }
+      .py-runner .cm-string   { color: var(--py-string); }
+      .py-runner .cm-number   { color: var(--py-number); }
+      .py-runner .cm-comment  { color: var(--py-comment); font-style: italic; }
+      .py-runner .cm-variable, .py-runner .cm-variable-2, .py-runner .cm-property { color: var(--py-text); }
+    
+      .py-runner .py-bar {
+        display: flex; align-items: center; gap: 0.75em;
+        padding: 0.5em 0.75em; border-top: 1px solid var(--py-border); background: var(--py-bg);
+      }
+      .py-runner .py-run {
+        font: inherit; font-size: 0.9em; padding: 0.35em 1em; cursor: pointer;
+        border: 1px solid var(--py-accent); border-radius: 4px;
+        background: var(--py-accent); color: #fff;
+      }
+      .py-runner .py-run:disabled { opacity: 0.6; cursor: wait; }
+      .py-runner .py-run:focus-visible { outline: 2px solid var(--py-accent); outline-offset: 2px; }
+      .py-runner .py-status { color: var(--py-muted); font-size: 0.85em; }
+      .py-runner .py-output {
+        margin: 0; padding: 0.75em; min-height: 1.5em; white-space: pre-wrap;
+        border-top: 1px solid var(--py-border); background: var(--py-bg); color: var(--py-text);
+        font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+      }
+      .py-runner .py-output:empty { display: none; }
+
+
+        .gd-fig { max-width: 680px; margin: 2em auto; --gd-1: var(--py-accent, #2457c5); --gd-2: var(--py-string, #a3401a); }
+        .gd-panels { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.2em 2.2em; }
+        .gd-panel { text-align: center; }
+        .gd-title { margin-bottom: 0.4em; }
+        .gd-grid { display: inline-grid; grid-auto-rows: 1.9em; align-items: center; justify-items: center; gap: 3px; }
+        .gd-server { grid-template-columns: 1.8em repeat(4, 1.9em) 1.5em 1.9em; }
+        .gd-alice { grid-template-columns: 1.9em 1.2em 1.9em 1.2em 1.9em auto; }
+        .gd-c { box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 4px; }
+        .gd-q { font-weight: bold; }
+        .gd-off { opacity: 0.35; }
+        .gd-on { color: var(--gd-1); }
+        .gd-hit { color: var(--gd-2); }
+        .gd-c.gd-on, .gd-c.gd-hit { background: color-mix(in srgb, currentColor 14%, transparent); }
+        .gd-pick { outline: 2px solid currentColor; outline-offset: 1px; font-weight: bold; }
+        .gd-note { padding-left: 0.5em; white-space: nowrap; }
+        .gd-k { grid-template-columns: 2.6em repeat(4, 1.9em) 1.5em 1.9em 1.1em 1.9em 1.1em 1.9em 1.1em 1.9em auto; }
+
+
+        .cu-fig { max-width: 700px; margin: 2em auto; --cu-0: var(--py-accent, #2457c5); --cu-1: var(--py-string, #a3401a); --cu-t: var(--py-number, #0a7d4f); }
+        .cu-wrap { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5em 2.5em; }
+        .cu-servers { display: grid; grid-template-columns: auto auto; gap: 1.3em 1.8em; }
+        .cu-panel { text-align: center; }
+        .cu-title { margin-bottom: 0.35em; font-size: 0.95em; }
+        .cu-grid { display: inline-grid; grid-template-columns: repeat(5, 1.7em); grid-auto-rows: 1.7em; gap: 3px; }
+        .cu-count { grid-template-columns: repeat(4, 1.7em); }
+        .cu-cell, .cu-sel { box-sizing: border-box; display: grid; place-items: center; }
+        .cu-cell { border: 1px solid currentColor; border-radius: 3px; }
+        .cu-dim { border-color: color-mix(in srgb, currentColor 22%, transparent); color: color-mix(in srgb, currentColor 28%, transparent); }
+        .cu-band { background: color-mix(in srgb, currentColor 8%, transparent); border-color: color-mix(in srgb, currentColor 45%, transparent); color: color-mix(in srgb, currentColor 60%, transparent); }
+        .cu-in { background: color-mix(in srgb, currentColor 30%, transparent); font-weight: bold; }
+        .cu-target { outline: 2.5px solid var(--cu-t); outline-offset: 1.5px; }
+        .cu-sel { font-size: 0.8em; border-radius: 50%; opacity: 0.4; }
+        .cu-sel.cu-one { opacity: 1; font-weight: bold; border: 1.5px solid currentColor; background: color-mix(in srgb, currentColor 18%, transparent); }
+        .cu-v0 { color: var(--cu-0); }
+        .cu-v1 { color: var(--cu-1); }
+        .cu-t { color: var(--cu-t); }
+        .cu-ans { margin-top: 0.3em; font-size: 0.85em; }
+        .cu-eq { margin-top: 0.5em; }
+
+        .pf-fig { max-width: 640px; margin: 2em auto; --pf-1: var(--py-accent, #2457c5); --pf-2: var(--py-string, #a3401a); --pf-t: var(--py-number, #0a7d4f); }
+        .pf-poly { display: grid; grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 0.5em 2em; }
+        .pf-h { font-size: 0.85em; font-weight: bold; }
+        .pf-term { display: flex; align-items: center; gap: 0.3em; }
+        .pf-chip { box-sizing: border-box; min-width: 1.7em; padding: 0.1em 0.35em; text-align: center; border: 1px solid currentColor; border-radius: 5px; }
+        .pf-coef { background: color-mix(in srgb, currentColor 12%, transparent); }
+        .pf-zero { border-style: dashed; }
+        .pf-dead { opacity: 0.35; }
+        .pf-live { color: var(--pf-t); font-weight: bold; }
+        .pf-val { text-align: center; }
+        .pf-shares { display: grid; grid-template-columns: 3em repeat(4, 1.9em) auto; grid-auto-rows: 1.9em; justify-content: center; align-items: center; justify-items: center; gap: 4px; }
+        .pf-pos { font-size: 0.85em; }
+        .pf-b, .pf-g { box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; border: 1px solid currentColor; }
+        .pf-b { border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); }
+        .pf-g { border-radius: 50%; border-style: dashed; }
+        .pf-ring { border-style: solid; border-width: 2.5px; font-weight: bold; background: color-mix(in srgb, currentColor 18%, transparent); }
+        .pf-n { justify-self: start; padding-left: 0.8em; font-size: 0.9em; }
+        .pf-s1 { color: var(--pf-1); }
+        .pf-s2 { color: var(--pf-2); }
+        .pf-t { color: var(--pf-t); }
+
+        .pf-eq { margin-top: 1em; text-align: center; }
+        .gd-qr { grid-template-columns: 1.8em repeat(4, 1.9em) 1.5em 2.2em auto; }
+        .gd-qr .gd-note { justify-self: start; }
+        .hl { background: color-mix(in srgb, var(--py-accent, #2457c5) 16%, transparent); border-radius: 3px; padding: 0.05em 0.2em; }
+    </style>
+
+
+
+
+</head>
+<body>
+  <header>
+    <h1><a href="../index.html">Ansh Aggarwal</a></h1>
+    <nav>
+      <a href="../index.html">Home</a>
+      <a href="../research.html">Research</a>
+      <a href="../mcidasv.html">McIDAS-V</a>
+      <a href="index.html" class="active">Writing</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Notes on Private Information Retrieval, Part II</h2>
+
+    <p class="parastart">What's Next?</p>
+    
+    <p class="paralol">
+        In the previous set of notes [<a href="pir-lecture-1.html">PIR1</a>], we presented a bunch of negative results. Namely, we showed that in the information theoretic setting, it was not possible to achieve a non-trivial (fewer than $n$ bits of communication) PIR scheme without randomization and using a single server. Then, with these abilities added, we constructed our first non-trivial scheme with $2$ servers with $4 \sqrt{n}$ bits of communication. 
+    </p>
+
+    <p class="paralol">
+        Here, we first generalize the last scheme we presented to $2^d$ servers, thus achieving $O(n^{1/d})$ bits of communication. This motivates an interesting question, is it possible to achieve $O(n^{1/k'})$ bits of communication with $k$ servers where $k' < k$? The answer, surprisingly, is yes! Finally, we'll end this lecture by reexamining our initial assumption of information theoretic schemes and see if we can achieve a non-trivial PIR scheme with a single server. The answer, again, is yes. 
+    </p>
+
+    <br>
+    <div class="parastart">
+        <p>Review of the 2-Server PIR</p>
+    </div>
+
+    <p class="paralol">
+        First, let's recall how we achieve a non-trivial 2-PIR scheme. We assume the database $D \in \{0, 1\}^n$ where $n$ is a perfect square. We note this simple mapping from the $0$-indexed $i$ to $(x, y)$, $$ \textsf{map}(i) = (\lfloor i / m \rfloor, i \bmod m ) $$ where $x$, $y$ are both $0 \leq x, y \leq \sqrt{n}$. 
+    </p>
+
+    <div class="theorem"> <strong>Scheme.</strong>
+
+        <p>
+            Let $\textsf{map}(i) = (r, c)$. 
+            Alice defines $e_c$, an $m$-bit string such that $e_c[j] = 1$ for $j = c$ and $0$ otherwise.
+            She also samples $v$ uniformly at random from the set of $m$-bit strings by flipping coins.
+            Using these, she prepares two queries, $q_1 = v$ and $q_2 = v \oplus e_c$, that she sends to servers $S_1$ and $S_2$ respectively.
+        </p>
+
+        <p>
+            Server $S_l$ takes $q_l$ and computes an $m$-bit string $a_l$, with one bit for each row $t$ of the grid, $$a_l[t] = \bigoplus_{j \,:\, q_l[j] = 1} D[t, j].$$
+            In plain terms, $q_l$ selects some of the columns, and for every row the server XORs together the bits of that row that lie in the selected columns.
+            Both servers then return their respective $a_l$.
+        </p>
+
+        <p>
+            Once Alice receives $a_1$ and $a_2$, she computes and outputs $a_1[r] \oplus a_2[r]$.
+        </p>
+    </div>
+
+    <p class="paralol">
+        For proofs of correctness and privacy, refer to [<a href="pir-lecture-1.html">PIR1</a>]. Here, let's look at the construction from the perspective of additive secret sharing. Alice's secret in this case is $e_c$, that is, the column she'd like to look at. She creates two shares, $q_1$ and $q_2$, and sends them off to the servers $S_1$ and $S_2$ respectively. The servers then do an operation with the secrets and return their outputs, which allows Alice to reconstruct the value at index $i$, that is, $D[i]$.
+    </p>
+
+    <figure class="gd-fig">
+        <div class="gd-panels">
+            <div class="gd-panel">
+                <div class="gd-title"><strong>Server $S_1$</strong></div>
+                <div class="gd-grid gd-server">
+                    <span>$q_1$</span><span class="gd-q gd-on">1</span><span class="gd-q gd-off">0</span><span class="gd-q gd-on">1</span><span class="gd-q gd-off">0</span><span></span><span>$a_1$</span>
+                    <span></span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">0</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">1</span><span>&rarr;</span><span class="gd-c">0</span>
+                    <span></span><span class="gd-c gd-on">0</span><span class="gd-c gd-off">1</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">0</span><span>&rarr;</span><span class="gd-c">1</span>
+                    <span></span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">1</span><span class="gd-c gd-on">0</span><span class="gd-c gd-off">1</span><span>&rarr;</span><span class="gd-c">1</span>
+                    <span></span><span class="gd-c gd-on">0</span><span class="gd-c gd-off">0</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">0</span><span>&rarr;</span><span class="gd-c">1</span>
+                </div>
+            </div>
+            <div class="gd-panel">
+                <div class="gd-title"><strong>Server $S_2$</strong></div>
+                <div class="gd-grid gd-server">
+                    <span>$q_2$</span><span class="gd-q gd-on">1</span><span class="gd-q gd-hit">1</span><span class="gd-q gd-on">1</span><span class="gd-q gd-off">0</span><span></span><span>$a_2$</span>
+                    <span></span><span class="gd-c gd-on">1</span><span class="gd-c gd-hit">0</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">1</span><span>&rarr;</span><span class="gd-c">0</span>
+                    <span></span><span class="gd-c gd-on">0</span><span class="gd-c gd-hit">1</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">0</span><span>&rarr;</span><span class="gd-c">0</span>
+                    <span></span><span class="gd-c gd-on">1</span><span class="gd-c gd-hit">1</span><span class="gd-c gd-on">0</span><span class="gd-c gd-off">1</span><span>&rarr;</span><span class="gd-c">0</span>
+                    <span></span><span class="gd-c gd-on">0</span><span class="gd-c gd-hit">0</span><span class="gd-c gd-on">1</span><span class="gd-c gd-off">0</span><span>&rarr;</span><span class="gd-c">1</span>
+                </div>
+            </div>
+            <div class="gd-panel">
+                <div class="gd-title"><strong>Alice</strong></div>
+                <div class="gd-grid gd-alice">
+                    <span>$a_1$</span><span></span><span>$a_2$</span><span></span><span></span><span></span>
+                    <span class="gd-c">0</span><span>&oplus;</span><span class="gd-c">0</span><span>=</span><span class="gd-c gd-hit">0</span><span></span>
+                    <span class="gd-c">1</span><span>&oplus;</span><span class="gd-c">0</span><span>=</span><span class="gd-c gd-hit">1</span><span></span>
+                    <span class="gd-c">1</span><span>&oplus;</span><span class="gd-c">0</span><span>=</span><span class="gd-c gd-hit gd-pick">1</span><span class="gd-note">$= D[r, c]$</span>
+                    <span class="gd-c">1</span><span>&oplus;</span><span class="gd-c">1</span><span>=</span><span class="gd-c gd-hit">0</span><span></span>
+                </div>
+            </div>
+        </div>
+        <figcaption class="figcaption">
+            Figure 1. An example with $n = 16$ and $m = 4$, where Alice wants row $r = 2$, column $c = 1$
+            (counting from $0$).
+        </figcaption>
+    </figure>
+
+    <p class="paralol">
+        This perspective is useful as secret sharing in general, almost by definition, allows working with more parties. 
+
+        We show that this construction generalizes in the next section.  
+    </p>
+
+    <br>
+
+    <div class="parastart">
+        <p>More Servers => Less Communication?</p>
+    </div>
+
+    <p class="paralol">
+        In the previous scheme, Alice used secret sharing to hide $c$, the column number, and outright never said anything about $r$, the row. As such, the servers must respond with some information about every row. This is part of why you expect at least $\sqrt{n}$ bits of communication in the scheme as is. This motivates an interesting question: what if Alice hides the row <em>and</em> column using secret sharing? This allows the servers to respond with a single bit each because the position is essentially entirely specified. However, we must ensure that no server is allowed to see two shares of the same coordinate (thus revealing the exact value). By a simple counting argument, if there are $2$ coordinates, we need at least $2^2$ servers to achieve this scheme. This was proposed in [<a href="#CGKS98">CGKS98</a>, Section 3.2]. 
+    </p>
+
+    <p class="paralol">
+        To begin this construction, we fix $d \geq 1$ which denotes the number of dimensions. As will perhaps be obvious in this section, $d = 1$ is simply the $2$-server $2n+2$ communication scheme discussed in [<a href="pir-lecture-1.html">PIR1</a>]. Let $m = \sqrt[d]{n}$. If $n$ isn't a perfect $d$th power, we can pad with $0$s or some other known padding scheme. With this set up, we now look at $D \in \{0, 1\}^n$ as a $d$-dimensional cube with length $m$ and we want to access the bit at position $D[x_1, x_2, \ldots, x_d]$. We have access to a mapping function $\textsf{map}_d$ to convert $i$ to the $d$-dimensional vector. The scheme forces the use of $k = 2^d$ which conveniently allows us to name each server with a $d$-bit string.
+    </p>
+
+    <div class="theorem"> <strong>Scheme.</strong>
+
+        <p>
+            Let $\textsf{map}_d(i) = (i_1, \ldots, i_d)$. For every dimension  / coordinate $t$, Alice can define as selection $m$-bit string $e_{i_t}$ such that, $e_{i_t}[j] = 1$ when $j = i_t$ and $0$ otherwise. Then, for each dimension, she also samples $v_t$ uniformly at random from the set of $m$-bit strings. As described in previous schemes, Alice then prepares two queries for each dimension $q_t^0 = v_t$ and $q_t^1 = v_t \oplus e_{i_t}$. 
+        </p>
+
+        <p>
+            We can refer to a server $S_{\sigma}$ with a $d$-bit string $\sigma = \sigma[1] ~\mid \mid ~ \sigma[2] ~ \ldots ~\mid \mid \sigma[d]$. Based on this, Alice sends $S_\sigma$ the query $(q_1^{\sigma[1]}, q_2^{\sigma[2]}, \ldots, q_d^{\sigma[d]})$. 
+        </p>
+
+        <p>
+            Server $S_\sigma$ computes the following bit, $$a_\sigma = \bigoplus_{\substack{(x_1, \ldots, x_d) \,:\, \\ q_t^{\sigma[t]}[x_t] = 1 \text{ for every } t}} D[x_1, \ldots, x_d].$$
+        </p>
+
+        <p>
+            Once Alice receives all $2^d$ answers, she can compute and output the XOR of all of them, $$D[i] = \bigoplus_{\sigma \in \{0,1\}^d} a_\sigma.$$
+        </p>
+    </div>
+
+    <p class="paralol">
+        This should be very familiar to the previous scheme because it is a generalization of the previous scheme to more dimensions. 
+    </p>
+
+    <figure class="cu-fig">
+        <div class="cu-wrap">
+            <div class="cu-servers">
+                <div class="cu-panel">
+                    <div class="cu-title">$S_{00}$ gets <span class="cu-v0">$R^0$</span> and <span class="cu-v0">$C^0$</span></div>
+                    <div class="cu-grid">
+                        <span></span><span class="cu-sel cu-v0 cu-one">1</span><span class="cu-sel cu-v0">0</span><span class="cu-sel cu-v0 cu-one">1</span><span class="cu-sel cu-v0">0</span>
+                        <span class="cu-sel cu-v0 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v0">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-dim">1</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-dim">0</span>
+                        <span class="cu-sel cu-v0">0</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-dim cu-target">1</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-dim">1</span>
+                        <span class="cu-sel cu-v0 cu-one">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span>
+                    </div>
+                    <div class="cu-ans">XOR of dark cells: <strong>1</strong></div>
+                </div>
+                <div class="cu-panel">
+                    <div class="cu-title">$S_{01}$ gets <span class="cu-v0">$R^0$</span> and <span class="cu-v1">$C^1$</span></div>
+                    <div class="cu-grid">
+                        <span></span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1">0</span>
+                        <span class="cu-sel cu-v0 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v0">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-dim">0</span>
+                        <span class="cu-sel cu-v0">0</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-band cu-target">1</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-dim">1</span>
+                        <span class="cu-sel cu-v0 cu-one">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span>
+                    </div>
+                    <div class="cu-ans">XOR of dark cells: <strong>1</strong></div>
+                </div>
+                <div class="cu-panel">
+                    <div class="cu-title">$S_{10}$ gets <span class="cu-v1">$R^1$</span> and <span class="cu-v0">$C^0$</span></div>
+                    <div class="cu-grid">
+                        <span></span><span class="cu-sel cu-v0 cu-one">1</span><span class="cu-sel cu-v0">0</span><span class="cu-sel cu-v0 cu-one">1</span><span class="cu-sel cu-v0">0</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v1">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-dim">1</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-dim">0</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band cu-target">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span>
+                    </div>
+                    <div class="cu-ans">XOR of dark cells: <strong>0</strong></div>
+                </div>
+                <div class="cu-panel">
+                    <div class="cu-title">$S_{11}$ gets <span class="cu-v1">$R^1$</span> and <span class="cu-v1">$C^1$</span></div>
+                    <div class="cu-grid">
+                        <span></span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1 cu-one">1</span><span class="cu-sel cu-v1">0</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v1">0</span><span class="cu-cell cu-band">0</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-band">1</span><span class="cu-cell cu-dim">0</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-in cu-target">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-band">1</span>
+                        <span class="cu-sel cu-v1 cu-one">1</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">0</span><span class="cu-cell cu-in">1</span><span class="cu-cell cu-band">0</span>
+                    </div>
+                    <div class="cu-ans">XOR of dark cells: <strong>1</strong></div>
+                </div>
+            </div>
+            <div class="cu-panel">
+                <div class="cu-title">How many servers XOR each cell</div>
+                <div class="cu-grid cu-count">
+                    <span class="cu-cell cu-band">4</span><span class="cu-cell cu-band">2</span><span class="cu-cell cu-band">4</span><span class="cu-cell cu-dim">0</span>
+                    <span class="cu-cell cu-dim">0</span><span class="cu-cell cu-dim">0</span><span class="cu-cell cu-dim">0</span><span class="cu-cell cu-dim">0</span>
+                    <span class="cu-cell cu-band">2</span><span class="cu-cell cu-in cu-target">1</span><span class="cu-cell cu-band">2</span><span class="cu-cell cu-dim">0</span>
+                    <span class="cu-cell cu-band">4</span><span class="cu-cell cu-band">2</span><span class="cu-cell cu-band">4</span><span class="cu-cell cu-dim">0</span>
+                </div>
+                <div class="cu-ans">even: dead &nbsp;&nbsp;&nbsp; odd: alive</div>
+                <div class="cu-eq">1 &oplus; 1 &oplus; 0 &oplus; 1 = <strong class="cu-t">1</strong> = $D[r, c]$</div>
+            </div>
+        </div>
+        <figcaption class="figcaption">
+            Figure 2. The case $d = 2$ with $2^d = 4$ servers, on a $4 \times 4$ database where Alice wants
+            row $r = 2$, column $c = 1$ (counting from $0$).
+        </figcaption>
+    </figure>
+
+
+    <p class="theorem"> <strong>Theorem.</strong>
+        The scheme above is a $2^d$-server PIR protocol with communication $2^d \cdot (d \cdot \sqrt[d]{n} + 1)$.
+    </p>
+
+    <p class="proof">
+        We omit this proof of privacy as it largely follows the same beats as the previous scheme. For correctness, we provide a sketch (one that is hopefully very familiar at this point). For any fixed point $x = (x_1, \ldots, x_d)$, consider the $t$th position and check if $i_t = x_t$. If they're not the same, then it implies that that position was either selected by both queries for that coordinate or not. Either way, it implies the effect of that coordinate is nullified. Instead, if equality holds, then it is selected in only one of them and thus, the resulting XOR contains effect of the selected bit. 
+    </p>
+    <p class="paralol">
+        How good is this scheme? For any fixed $d$, Alice and a single server exchange $(d \cdot \sqrt[d]{n} + 1)$ bits. Why? Each query for a specific coordinate is $m = \sqrt[d]{n}$ bits long and the database has $d$ coordinates with the final $+1$ from the server's response. Together, with $2^d$ servers, we get a total communication complexity of $2^d \cdot (d \cdot \sqrt[d]{n} + 1)$ bits. As a quick result, this is an improvement when $d = 3$ with $8$ servers, giving $8 \cdot (3 \cdot \sqrt[3]{n} + 1) \in O(\sqrt[3]{n})$ of communication. 
+    </p>
+
+    <center>
+        <div class="tenor-gif-embed" data-postid="15123941056434615026" data-share-method="host" data-aspect-ratio="0.919679" data-width="30%"><a href="https://tenor.com/view/trade-offer-dungeons-and-fakultet-gif-15123941056434615026">Trade Offer Dungeons And Fakultet GIF</a>from <a href="https://tenor.com/search/trade+offer-gifs">Trade Offer GIFs</a></div> <script type="text/javascript" async src="https://tenor.com/embed.js"></script>
+    </center>   
+
+    <p class="paralol">
+        There is a clear trade-off here. You can achieve significantly better results (to an extent) in query size but they come at the exponential cost of increasing the number of servers that must keep a copy of the database. Can we achieve $O(\sqrt[3]{n})$ with fewer servers?
+    </p>
+
+    <br>
+
+    <div class="parastart">
+        <p>Polynomial Databases with 2 Servers</p>
+    </div>
+
+    <p class="paralol">
+        To answer the rhetorical question from the previous section, the answer is yes. Specifically, it is possible to achieve $O(\sqrt[3]{n})$ with only two servers. This, however, does involve moving away from the database-as-a-cube model and instead, we look at the database as a polynomial. We follow the presentation in [<a href="#Gas04">Gas04</a>, Section 3.4], specialised to two servers. It is possible to extend this argument for more servers to achieve better bounds still, but for these notes, $k = 2$ suffices. 
+    </p>
+
+    <p class="paralol">
+        Let $m$ be the smallest number such that, $$ {m \choose 3} \geq n.$$ The goal here is to find a sufficiently large $m$ so that there are at least $n$ unique $m$-bit strings that have exactly three $1$s in them. Let $$\mathcal{T}: \{0, 1, \ldots, n - 1\} \to \{0, 1\}^m$$ be a function that maps each index $i$ to a unique $m$-bit string with the three $1$s restriction. As before, the exact mechanics of the mapping do not matter as much as the existence of one and that it uniquely maps the indices.
+    </p>
+
+    <p class="paralol">
+        We may now define $p \in \mathbb{F}_2[z_0, \ldots, z_{m-1}]$. This is just a fancy way to say we're working over bit operations so addition is bitwise XOR and multiplication is bitwise AND. Explicitly, $$p(z_0~z_1~\ldots~z_{m - 1}) = \sum_{j} D[j] \cdot z_a \cdot z_b \cdot z_c $$ where $a$, $b$, and $c$ are the positions of the three $1$s in $\mathcal{T}(j)$. It's useful to consider an example, with $n = 4$ and $m = 4$ we could take $\mathcal{T}(0) = 1110$, $\mathcal{T}(1) = 1101$, $\mathcal{T}(2) = 1011$ and $\mathcal{T}(3) = 0111$, which gives $$p(z_0~z_1~\ldots~z_{m - 1}) = D[0] \cdot z_0 z_1 z_2 \;\oplus\; D[1] \cdot z_0 z_1 z_3 \;\oplus\; D[2] \cdot z_0 z_2 z_3 \;\oplus\; D[3] \cdot z_1 z_2 z_3.$$
+    </p>
+
+    <p class="paralol">
+        What does this achieve? Interestingly, in the expression, $D[j]$ survives to the end if the three corresponding $z_a$, $z_b$, and $z_c$ are $1$. Definitionally, these are $1$ when $z = \mathcal{T}(j)$. As such, we have our selection mechanic. $$D[j] \cdot z_a \cdot z_b \cdot z_c = \begin{cases} D[j] & z_a = z_b = z_c = 1 \\ 0 & \text{otherwise}\end{cases}. $$
+        
+        
+        Notice that any server with $D$ and $\mathcal{T}$ can define $p$. Alice wants a specific evaluation of $p$ at some point without revealing that point.
+    </p>
+
+    <figure class="pf-fig">
+        <div class="pf-poly">
+            <div class="pf-h">term of $p$</div><div class="pf-h">at $z = \mathcal{T}(2) = 1011$</div><div class="pf-h">value</div>
+            <div class="pf-term"><span class="pf-chip pf-coef">$D[0]$</span><span class="pf-chip">$z_0$</span><span class="pf-chip">$z_1$</span><span class="pf-chip">$z_2$</span></div><div class="pf-term pf-dead"><span class="pf-chip pf-coef">$D[0]$</span><span class="pf-chip">1</span><span class="pf-chip pf-zero">0</span><span class="pf-chip">1</span></div><div class="pf-val pf-dead">$0$</div>
+            <div class="pf-term"><span class="pf-chip pf-coef">$D[1]$</span><span class="pf-chip">$z_0$</span><span class="pf-chip">$z_1$</span><span class="pf-chip">$z_3$</span></div><div class="pf-term pf-dead"><span class="pf-chip pf-coef">$D[1]$</span><span class="pf-chip">1</span><span class="pf-chip pf-zero">0</span><span class="pf-chip">1</span></div><div class="pf-val pf-dead">$0$</div>
+            <div class="pf-term"><span class="pf-chip pf-coef">$D[2]$</span><span class="pf-chip">$z_0$</span><span class="pf-chip">$z_2$</span><span class="pf-chip">$z_3$</span></div><div class="pf-term pf-live"><span class="pf-chip pf-coef">$D[2]$</span><span class="pf-chip">1</span><span class="pf-chip">1</span><span class="pf-chip">1</span></div><div class="pf-val pf-live">$D[2]$</div>
+            <div class="pf-term"><span class="pf-chip pf-coef">$D[3]$</span><span class="pf-chip">$z_1$</span><span class="pf-chip">$z_2$</span><span class="pf-chip">$z_3$</span></div><div class="pf-term pf-dead"><span class="pf-chip pf-coef">$D[3]$</span><span class="pf-chip pf-zero">0</span><span class="pf-chip">1</span><span class="pf-chip">1</span></div><div class="pf-val pf-dead">$0$</div>
+        </div>
+        <figcaption class="figcaption">
+            Figure 3. The polynomial $p$ for a database with $n = 4$ bits, evaluated at $\mathcal{T}(2) = 1011$.
+        </figcaption>
+    </figure>
+
+    <div class="theorem"> <strong>Scheme.</strong>
+
+        <p>
+            Alice samples $v$ uniformly at random from the set of $m$-bit strings. As before, she prepares two queries, $q_1 = v$ and $q_2 = v \oplus \mathcal{T}(i)$, that she sends to servers $S_1$ and $S_2$ respectively.
+        </p>
+
+        <p>
+            Server $S_l$ takes $q_l$ and computes the bit $a_l = p(q_l)$.
+            It also computes an $m$-bit string $g_l$, with one bit for each position $t \in \{0, \ldots, m - 1\}$, that is, one bit for each variable $z_t$ of $p$, $$g_l[t] = \bigoplus_{j \,:\, \mathcal{T}(j)[t] = 1} D[j] \cdot q_l[t'] \cdot q_l[t'']$$ where $t'$ and $t''$ are the other two positions of the $1$s in $\mathcal{T}(j)$. 
+        </p>  
+        <p>
+            Intuitively, the bit $g_l[t]$ tells us whether flipping bit $t$ of the input would change the value of $p$, that is, $g_l[t] = p(q_l) \oplus p(q_l \oplus e_t)$. In our small example, $$g_l[0] = D[0] \cdot q_l[1]\, q_l[2] \;\oplus\; D[1] \cdot q_l[1]\, q_l[3] \;\oplus\; D[2] \cdot q_l[2]\, q_l[3].$$ 
+            Both servers then return their respective $a_l$ and $g_l$.
+        </p>
+
+        <p>
+            Once Alice receives the answers, she computes and outputs $$a_1 \;\oplus\; a_2 \;\oplus\; \bigoplus_{t} g_1[t] \cdot q_2[t] \;\oplus\; \bigoplus_{t} g_2[t] \cdot q_1[t].$$
+        </p>
+    </div>
+    <p class="paralol">
+        As a remark, $g_l[t]$ is the partial derivative of $p$ with respect to $z_t$ evaluated at $q_l$. 
+    </p>
+    <p class="theorem"> <strong>Theorem.</strong>
+        The scheme above is a $2$-server PIR protocol with communication $4m + 2$, which is $O(\sqrt[3]{n})$.
+    </p>
+
+    <div class="proof">
+    <p> <em>Proof.</em>
+        For correctness, observe $$D[i] = p(\mathcal{T}(i)) = p(q_1 \oplus q_2)$$ so all we need to show that Alice's output equals $p(q_1 \oplus q_2)$. Let's look at a single term $z_a z_b z_c$ of $p$. 
+    </p>
+        
+    <p>    
+        Plugging in $q_1 \oplus q_2$ gives a product of three sums, $$(q_1[a] \oplus q_2[a]) \cdot (q_1[b] \oplus q_2[b]) \cdot (q_1[c] \oplus q_2[c])$$ which expands into an expression with $8$ products:     
+    $$\begin{aligned} =~     & q_1[a]\, q_1[b]\, q_1[c] \\ \oplus\;\; & q_1[a]\, q_1[b]\, q_2[c] \;\oplus\; q_1[a]\, q_2[b]\, q_1[c] \;\oplus\; q_2[a]\, q_1[b]\, q_1[c] \\ \oplus\;\; & q_1[a]\, q_2[b]\, q_2[c] \;\oplus\; q_2[a]\, q_1[b]\, q_2[c] \;\oplus\; q_2[a]\, q_2[b]\, q_1[c] \\ \oplus\;\; & q_2[a]\, q_2[b]\, q_2[c]. \end{aligned}$$ Adding up over all the terms of $p$, the first line gives $p(q_1) = a_1$, the second gives $\bigoplus_t g_1[t] \cdot q_2[t]$, the third gives $\bigoplus_t g_2[t] \cdot q_1[t]$, and the fourth gives $p(q_2) = a_2$. Their XOR is Alice's output, so she outputs $p(q_1 \oplus q_2) = p(\mathcal{T}(i)) = D[i]$.
+    </p>
+
+    <p>
+        The privacy argument is pretty similar, $v$ is sampled randomly and it remains uniformly random even after flipping a fixed set of three bits. 
+    </p>
+    <p>
+        For the number of bits exchanged, Alice sends $m$ bits to each server and receives $m + 1$ bits back, thus the total communication cost is $2 \cdot (m + m + 1) = 4 m + 2$. We can estimate $m$ from the binomial definition $n \approx m^3 / 6 \implies m \in O(n^{1/3})$. Therefore, the total communication is in $O(n^{1/3})$. 
+    </p>
+    </div>
+
+    <p class="paralol">
+        To achieve $O(n^{1/3})$ communication in the previous set-up, we needed $8$ servers. Here, we did it with just two! This is a massive improvement. This result can be generalized as well to achieve $O(k^3 \cdot n^{1 / (2k - 1)})$ bits of communication with $k$ servers as well. Refer to [<a href="#Gas04">Gas04</a>] to check out this generalization and other information-theoretic PIR schemes.
+    </p>
+
+    <br>
+
+    <div class="parastart">
+        <p>Single-Server cPIR</p>
+    </div>
+
+    <p class="paralol">
+        In [<a href="pir-lecture-1.html">PIR1</a>], we showed that you cannot achieve a non-trivial PIR scheme with a single server in the information-theoretic setting. However, a bit more practically, we know that servers are not exponentially better than other computers we have available to us. As such, we can relax the privacy requirement where instead of allowing the server to do whatever it wants to find the index that Alice queries, we consider it a violation of privacy if the server is able to find the index <em>efficiently</em>. 
+    </p>
+
+    <p class="paralol">
+        More concretely, let $\lambda$ be a security parameter, that is, a tunable value that controls how hard the server's job is. We bound Alice and the servers by forcing them to run in polytime in $n$ and $\lambda$. 
+    </p>
+
+    <p class="theorem"> <strong>Definition (Computational Privacy).</strong>
+        For every database $D$ and every pair of indices $i$ and $j$, no polynomial-time algorithm can tell the server's transcript when Alice's index is $i$ apart from its transcript when Alice's index is $j$, except with an advantage that is negligible in $\lambda$, that is, it shrinks faster than $1/\lambda^c$ for all constants $c$.
+    </p>
+
+    <p class="paralol">
+        There is no change to the correctness requirement for PIR. Any PIR scheme that satisfies this notion of privacy is called a computational PIR protocol (sometimes denoted by cPIR). In [<a href="#KO97">KO97</a>], the authors showed that it is possible to achieve a cPIR scheme with a single server. To understand how, let's review the quadratic residue problem. 
+    </p>
+
+    <p class="theorem"> <strong>Definition (Quadratic Residue).</strong>
+        Let $N = p_1 \cdot p_2$ be a product of two distinct primes. A number $y$ that shares no factor with $N$ is a <em>quadratic residue</em> modulo $N$ if there exists some $w$ such that $y = w^2 \bmod N$. 
+    </p>
+
+    <p class="paralol">
+        Note that if $N$ was a single prime, then this is called the quadratic residue over a prime field problem. This is solvable in probabilistic polynomial time, namely with Cipolla's algorithm [<a href="#CP05">CP05</a>] which would also find you the exact $w$ that satisfies the equivalence. Likewise, if you know $p_1$ and $p_2$, it is trivially easy to check if $y$ is a square modulo $N$. 
+    </p>
+    <p class="paralol">
+        There is a function (or rather, a symbol) called the Legendre symbol [<a href="#CP05">CP05</a>], defined for a given number $a$ and prime $p$ as
+
+        $$\left( \frac {a}{p} \right) = \begin{cases} 0 & a \equiv 0 \bmod p \\ 1 & a \not\equiv 0 \bmod p \text{ and } a \equiv x^2 \bmod p \text{ for some } x \\ -1 & \text{otherwise} \end{cases}.$$ For our modulus $N = p_1 \cdot p_2$, the Jacobi symbol is the product of the two Legendre symbols, $$\left( \frac {a}{N} \right) = \left( \frac {a}{p_1} \right) \cdot \left( \frac {a}{p_2} \right).$$ Surprisingly, there is an efficient way to compute the Jacobi symbol without knowing $p_1$ and $p_2$, in a fashion similar to the extended GCD algorithm. 
+    </p>
+    <p class="paralol">     
+        This Jacobi symbol test however, isn't always correct. Notably, if it is a square mod both primes, the output is $1 = 1 \cdot 1$ but this is also true when it is not a square mod both primes $1 = -1 \cdot -1$. We have no easy way to distinguish these but that's useful to us. Specifically, we define the set $L_N$ for the set of numbers whose Jacobi symbol is $1$. Half of the numbers in $L_N$ are squares and the others are not. We believe it is hard to distinguish them without factoring $N$. 
+    </p>
+
+    <p class="theorem"> <strong>Assumption (Quadratic Residuosity).</strong>
+        Let $N$ be a product of two random primes of $\lambda / 2$ bits each. Given $N$, but not its factors, and a uniformly random $y \in L_N$, no polynomial-time algorithm can decide whether $y$ is a square modulo $N$ with probability better than $1/2$ plus something negligible in $\lambda$.
+    </p>
+
+    <p class="paralol">
+        With this computational problem, we model the database as a $\sqrt{n} \times \sqrt{n}$ grid and let $\textsf{map}(i) = (r, c)$. 
+    </p>
+
+    <div class="theorem"> <strong>Scheme.</strong>
+
+        <p>
+            Alice randomly samples two primes $p_1$ and $p_2$ [<a href="#Maj26">Maj26</a>] that are both $\lambda / 2$ bits long and computes $N = p_1 \cdot p_2$. With $N$, she samples $m$ $y_j$ uniformly at random from $L_N$ such that $y_j$ is a non-square when $j = c$ and $y_j$ is a square when $j \neq c$. Then, she sends $N$ and $\{y_j\}_{j = 0}^{m - 1}$. 
+        </p>
+
+        <p>
+            With the query data from Alice and for each row $t$ of the grid, the server computes $z_t$ with the following expression, $$ z_t = \prod_{j = 0}^{m - 1} w_{t, j} \bmod N$$ where $$ w_{t, j} = \begin{cases} y_j & D[t, j] = 1 \\  y_j^2  & D[t, j] = 0 \end{cases}.$$ Once computed, the server returns the list of $z_i$, $\{z_i\}_{i = 0}^{m - 1}$. 
+        </p>
+
+        <p>
+            Once Alice receives the answer, she uses $p_1$ and $p_2$ to check whether $z_r$ is a square modulo $N$. She outputs $0$ if it is, and $1$ if it is not.
+        </p>
+    </div>
+
+    <figure class="gd-fig">
+        <div class="gd-panels">
+            <div class="gd-panel">
+                <div class="gd-grid gd-qr">
+                    <span>$y_j$</span><span class="gd-q gd-on">4</span><span class="gd-q gd-hit">5</span><span class="gd-q gd-on">16</span><span class="gd-q gd-on">4</span><span></span><span>$z_t$</span><span></span>
+                    <span></span><span class="gd-c">1</span><span class="gd-c gd-hit">0</span><span class="gd-c">1</span><span class="gd-c">1</span><span>&rarr;</span><span class="gd-c">16</span><span class="gd-note">a square, so $0$</span>
+                    <span></span><span class="gd-c">0</span><span class="gd-c gd-hit">1</span><span class="gd-c">1</span><span class="gd-c">0</span><span>&rarr;</span><span class="gd-c">5</span><span class="gd-note">not a square, so $1$</span>
+                    <span></span><span class="gd-c">1</span><span class="gd-c gd-hit">1</span><span class="gd-c">0</span><span class="gd-c">1</span><span>&rarr;</span><span class="gd-c gd-pick">5</span><span class="gd-note">not a square, so $1$ $= D[r, c]$</span>
+                    <span></span><span class="gd-c">0</span><span class="gd-c gd-hit">0</span><span class="gd-c">1</span><span class="gd-c">0</span><span>&rarr;</span><span class="gd-c">4</span><span class="gd-note">a square, so $0$</span>
+                </div>
+            </div>
+        </div>
+        <figcaption class="figcaption">
+            Figure 4. A toy example with $N = 21 = 3 \cdot 7$ on the same $4 \times 4$ database, where Alice wants row $r = 2$, column $c = 1$. 
+        </figcaption>
+    </figure>
+
+    <p class="theorem"> <strong>Theorem.</strong>
+        Under the Quadratic Residuosity Assumption, the scheme above is a single-server computational PIR protocol with communication $(2\sqrt{n} + 1) \cdot \lambda$.
+    </p>
+
+    <div class="proof">
+    <p> <em>Proof.</em>
+        For correctness, we look at the single product $z_r$ and its factors $w_{r, j}$, one for each column $j$. If $j \neq c$, then $w_{r, j}$ is either $y_j$ or $y_j^2$, and both are squares mod $N$ because $y_j$ is a square. If $j = c$, then $w_{r, c}$ is $y_c^2$, a square, when $D[r, c] = 0$, and it is $y_c$, a non-residue, when $D[r, c] = 1$. Multiplying squares mod $N$ results in another square, and multiplying a square by a non-residue from $L_N$ results in a non-residue. So $z_r$ is a square mod $N$ iff $D[r, c] = 0$. Therefore, Alice needs to only check if $z_r$ is a square mod $N$ to determine $D[r, c]$.
+    </p>
+    <p>
+        For privacy, note that an adversary that efficiently breaks this system, also efficiently breaks the quadratic residue problem. This reduction can be written out formally to prove computational security. 
+    </p>
+    <p>
+        For the communication, Alice and the Server exchange $1 + 2m$ $\lambda$-bit strings so the total communication is $(2m + 1) \cdot \lambda = (2\sqrt{n} + 1) \cdot \lambda$. 
+    </p>
+    </div>
+
+    <p class="paralol">
+        It's perhaps not surprising to see that this scheme is analogous to the $2$-server grid query PIR system however, with computational limits, we can achieve the task of hiding the column against a single server. Interestingly, the complexity result is also very similar, getting an $\lambda \cdot O( \sqrt{n})$ result. This scheme violates the privacy requirement from [<a href="pir-lecture-1.html">PIR1</a>], which says that the distribution of the transcript should be the same for every index $i$, because here, the transcript very much depends on $i$. We just show that against a computational server, even seeing that transcripts are different is not enough to break this privacy under the relaxed privacy condition. 
+    </p>
+    
+    <br>
+    <p class="parastart">
+        cPIR Scheme with $\sqrt[3]{n}$ Communication
+    </p>
+
+    <p class="paralol">
+        It's natural to ask if we can do better than $\sqrt{n}$ with a single server in the computational setting. Observe that the server computes $z_t$ for each row but Alice only looks at $z_r$. We previously tried to get rid of this redundancy by adding servers but in this case, we rely on a recursive approach. In the following block, the highlighted portions are part of the scheme that were changed between the previous version and the current one. 
+    </p>
+
+    <div class="theorem"> <strong>Scheme.</strong>
+
+        <p>
+            <span class="hl">Here, we let $m = \sqrt[3]{n}$ and arrange $D$ as a grid with $m^2$ rows and $m$ columns. We also arrange the $m^2$ row numbers as an $m \times m$ grid, in which the row number $r$ sits at position $(r', c')$.</span>
+            Alice randomly samples two primes $p_1$ and $p_2$ [<a href="#Maj26">Maj26</a>] that are both $\lambda / 2$ bits long and computes $N = p_1 \cdot p_2$. With $N$, she samples $m$ $y_i$ uniformly at random from $L_N$ such that $y_i$ is a non-square when $i = c$ and $y_i$ is a square when $i \neq c$.
+            <span class="hl">She also picks a second list $y'_0, \ldots, y'_{m-1}$ from $L_N$ such that $y'_{c'}$ is a random non-residue and every other $y'_j$ is a random square.</span>
+            She sends $N$ and $y_0, \ldots, y_{m-1}$ <span class="hl">and $y'_0, \ldots, y'_{m-1}$</span> to the server.
+        </p>
+
+        <p>
+            The server computes $z_t$ for each row $t$ of the grid, $$z_t = \prod_{j = 0}^{m - 1} w_{t, j} \bmod N \quad \text{where } w_{t, j} = \begin{cases} y_j & D[t, j] = 1 \\ y_j^2 & D[t, j] = 0 \end{cases}~.$$
+            <span class="hl">It does not return these. Instead, for every bit position $b \in \{0, \ldots, \lambda - 1\}$, it forms the $m^2$-bit string $B_b$ whose $t$th bit is the $b$th bit of $z_t$, and arranges $B_b$ as an $m \times m$ grid. For each row $u$ of this grid, it computes</span> $$z'_{b, u} = \prod_{j = 0}^{m - 1} w'_{b, u, j} \bmod N \quad \text{where } w'_{b, u, j} = \begin{cases} y'_j & B_b[u, j] = 1 \\ (y'_j)^2 & B_b[u, j] = 0 \end{cases}~.$$
+            <span class="hl">It returns all $\lambda \cdot m$ numbers $z'_{b, u}$.</span>
+        </p>
+
+        <p>
+            <span class="hl">Once Alice receives the answer, for every bit position $b$ she uses $p_1$ and $p_2$ to check whether $z'_{b, r'}$ is a square modulo $N$. The $b$th bit of $z_r$ is $0$ if it is, and $1$ if it is not. Putting these $\lambda$ bits together gives her $z_r$.</span>
+            She then uses $p_1$ and $p_2$ to check whether $z_r$ is a square modulo $N$. She outputs $0$ if it is, and $1$ if it is not.
+        </p>
+    </div>
+
+    <p class="paralol">
+        Doing this once brings the communication down to $O(\lambda^2 \cdot \sqrt[3]{n})$. If we repeat this idea $Q$ times, then bring the communication complexity to $\lambda^Q \cdot n^{1/(Q+1)}$ bits. In their paper, the authors of [<a href="#KO97">KO97</a>] show that for every $\varepsilon > 0$, there is a single-server cPIR scheme with communication $O(n^{\varepsilon})$ for suitable choices for $\lambda$.
+    </p>
+
+    <br>
+    <p class="parastart">
+        Conclusion
+    </p>
+    <p class="paralol">
+        This has been a brief survey into PIR schemes and how to construct some of the big 'firsts' in this area of study. There have been many advancements in this area over the past couple of decades. There are ways to achieve $O(\text{polylog}(n))$ schemes in the computational setting [<a href="#CMS99">CMS99</a>] and others that use problems like LWE (Learning With Errors) instead of quadratic residue for security [<a href="#HHCMV23">HHCMV23</a>]. It is also possible to study generalizations where instead of asking what's at a specific index, you ask for an item that is close enough to your query point securely [<a href="#SLD21">SLD21</a>], which is useful for things like biometric identification. 
+    </p>
+    <br>
+    <div class="parastart">
+      <p>References</p>
+        <p class="paralol" id="CGKS98">[CGKS98] B. Chor, O. Goldreich, E. Kushilevitz, and M. Sudan, Private information retrieval, Journal of the ACM, 45(6):965–981, 1998.</p>
+        <p class="paralol" id="Gas04">[Gas04] W. Gasarch, A survey on private information retrieval, Bulletin of the EATCS, 82:72–107, 2004. <a href="https://www.uni-ulm.de/fileadmin/website_uni_ulm/iui.inst.190/Mitarbeiter/toran/beatcs/column82.pdf">PDF</a></p>
+        <p class="paralol" id="KO97">[KO97] E. Kushilevitz and R. Ostrovsky, Replication is not needed: single database, computationally-private information retrieval, Proceedings of the 38th Annual IEEE Symposium on Foundations of Computer Science (FOCS), pp. 364–373, 1997.</p>
+        <p class="paralol" id="CP05">[CP05] Crandall, Richard; Pomerance, Carl (2005). Prime numbers: a computational perspective (2nd ed.). New York: Springer.</p>
+        <p class="paralol" id="CMS99">[CMS99] C. Cachin, S. Micali, and M. Stadler, Computationally private information retrieval with polylogarithmic communication, Advances in Cryptology – EUROCRYPT '99, Lecture Notes in Computer Science 1592, pp. 402–414, 1999.</p>
+        <p class="paralol" id="HHCMV23">[HHCMV23] A. Henzinger, M. M. Hong, H. Corrigan-Gibbs, S. Meiklejohn, and V. Vaikuntanathan, One server for the price of two: simple and fast single-server private information retrieval, Proceedings of the 32nd USENIX Security Symposium, pp. 3889–3905, 2023.</p>
+        <p class="paralol" id="SLD21">[SLD21] S. Servan-Schreiber, S. Langowski, and S. Devadas, Private approximate nearest neighbor search with sublinear communication, Cryptology ePrint Archive, Paper 2021/1157, 2021.</p>
+        <p class="paralol" id="Maj26">[Maj26] H. K. Maji, Lecture 12: Generating large primes, lecture notes, Department of Computer Science, Purdue University, Fall 2026. <a href="https://www.cs.purdue.edu/homes/hmaji/teaching/Fall%202026/lectures/12.pdf">PDF</a></p>
+        </p>
+      </div>
+      <br>
+      <p class="note-end-of-page">
+        AI Disclosure: Claude Fable 5.2 was used to help with drafting and editing of the text and making HTML-native diagrams. 
+      </p>
+  </main>
+
+  
+</body>
+</html>
+
