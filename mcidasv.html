@@ -8,7 +8,9 @@
   <link rel="canonical" href="https://logn.space/mcidasv.html">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="with-tree">
+  <canvas id="waves" aria-hidden="true"></canvas>
+  <div id="page">
   <header>
     <h1><a href="index.html">Ansh Aggarwal</a></h1>
     <nav>
@@ -70,6 +72,8 @@
       Originally, these custom viewpoints appeared in a list in the order they were created, which, for a variety of reasons, was less than ideal. The ticket asked for these viewpoints to be sorted alphabetically but it included a suggestion: to create 'folders' for viewpoints. As such, I created a <a href="https://github.com/mcidasv/mcidasv/blob/b884514f9371d26415577650eae7ee2694006030/edu/wisc/ssec/mcidasv/ui/UIManager.java#L3314">system</a> that would take any viewpoint named in the format "folderName>vpName" and add it to that folder, if it exists, and creating it first if it didn't.
     </p>
   </main>
+  </div>
+  <script src="waves.js"></script>
 </body>
 </html>
 

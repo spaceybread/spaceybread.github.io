@@ -192,3 +192,28 @@ code {
   word-break: break-all;
 }
 
+
+/* Season animation (waves.js) behind a solid column on the left, for pages with
+   <body class="with-tree">. The column is the 700px content plus the body's padding. */
+body.with-tree {
+  padding: 0;
+}
+
+.with-tree #page {
+  position: relative;
+  box-sizing: border-box;
+  max-width: calc(700px + 4rem);
+  min-height: 100vh;
+  padding: 2rem;
+  background-color: #1a1a1a;
+}
+
+.with-tree #waves {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: max(0px, calc(100% - 700px - 4rem));
+  height: 100%;
+  background-color: #050607;
+  pointer-events: none;
+}

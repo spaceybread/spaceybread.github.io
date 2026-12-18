@@ -8,7 +8,9 @@
   <link rel="canonical" href="https://logn.space/research.html">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="with-tree">
+  <canvas id="waves" aria-hidden="true"></canvas>
+  <div id="page">
   <header>
     <h1><a href="index.html">Ansh Aggarwal</a></h1>
     <nav>
@@ -59,9 +61,11 @@ Computer Sciences Honors Thesis. Supervised by <a href="https://pages.cs.wisc.ed
 
     <div class="news-item">
       <p>Fuzzy Extactors:</p>
-      <p class="date">In <a href="https://arxiv.org/abs/cs/0602007"><i>Fuzzy Extractors: How to Generate Strong Keys from Biometrics and Other Noisy Data</i> [/]</a>, the authors present a new cryptographic primitive called fuzzy extractors. In my undergraduate thesis, I constructed fuzzy classifiers which are wrappers that use lattice-based fuzzy extractors for authentication systems. More recently, I've been looking into providing theoretical bounds for the loss of entropy when going from distance-based classifiers to lattice-based classifiers.  </p> -->
-    </div>
+      <p class="date">In <a href="https://arxiv.org/abs/cs/0602007"><i>Fuzzy Extractors: How to Generate Strong Keys from Biometrics and Other Noisy Data</i> [/]</a>, the authors present a new cryptographic primitive called fuzzy extractors. In my undergraduate thesis, I constructed fuzzy classifiers which are wrappers that use lattice-based fuzzy extractors for authentication systems. More recently, I've been looking into providing theoretical bounds for the loss of entropy when going from distance-based classifiers to lattice-based classifiers.  </p>
+    </div> -->
   </main>
+  </div>
+  <script src="waves.js"></script>
 </body>
 </html>
 

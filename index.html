@@ -9,30 +9,8 @@
   <link rel="canonical" href="https://logn.space/">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/gif" href="media/badApple.gif">
-  <style>
-    /* Solid column on the left with the season animation (waves.js) behind it.
-       The column is the 700px content plus the 2rem padding the body had. */
-    body { padding: 0; }
-    #page {
-      position: relative;
-      box-sizing: border-box;
-      max-width: calc(700px + 4rem);
-      min-height: 100vh;
-      padding: 2rem;
-      background-color: #1a1a1a;
-    }
-    #waves {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: max(0px, calc(100% - 700px - 4rem));
-      height: 100%;
-      background-color: #050607;
-      pointer-events: none;
-    }
-  </style>
 </head>
-<body>
+<body class="with-tree">
   <canvas id="waves" aria-hidden="true"></canvas>
   <div id="page">
   <header>

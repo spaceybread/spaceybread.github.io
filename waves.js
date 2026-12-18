@@ -1,4 +1,4 @@
-// A tree through the seasons in ASCII, drawn on the #waves canvas behind the home page.
+// A tree through the seasons in ASCII, drawn on the #waves canvas behind the pages.
 // Pass 1 works out one colour + character per cell; pass 2 stamps the glyphs.
 (function () {
   const CELL_W = 6, CELL_H = 10, FONT = '9.5px Menlo, Consolas, "DejaVu Sans Mono", monospace';
@@ -325,7 +325,7 @@
   const fbo = gl.createFramebuffer();
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   let cols = 0, rows = 0, last = 0;
-  let seconds = still.matches ? 20 : Math.random() * 600; // a different moment on each visit
+  let seconds = still.matches ? 20 : Date.now() / 1000 % 1200; // by the clock, so it carries on from page to page
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
